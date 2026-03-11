@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="ta">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Railway Instagram Post Generator</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Tamil:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Noto Sans Tamil', 'Segoe UI', Tahoma, sans-serif;
+            background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+            min-height: 100vh;
+            color: #fff;
+            padding: 20px;
+        }
+        .container { max-width: 1100px; margin: 0 auto; }
+        h1 {
+            text-align: center;
+            margin-bottom: 8px;
+            font-size: 1.8rem;
+            background: linear-gradient(90deg, #f9ce34, #ee2a7b, #6228d7);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .subtitle { text-align: center; color: #aaa; margin-bottom: 30px; font-size: 0.95rem; }
+
+        .layout { display: grid; grid-template-columns: 1fr 1fr; gap: 30px; align-items: start; }
+
+        /* Form styles */
+        .form-card {
+            background: rgba(255,255,255,0.07);
+            border-radius: 16px;
+            padding: 24px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        .form-card h2 { font-size: 1.1rem; margin-bottom: 18px; color: #f9ce34; }
+        .form-group { display: flex; flex-direction: column; margin-bottom: 14px; }
+        label { font-size: 0.82rem; color: #ccc; margin-bottom: 5px; font-weight: 600; }
+        input, textarea, select {
+            padding: 9px 12px;
+            border-radius: 8px;
+            border: 1px solid rgba(255,255,255,0.15);
+            background: rgba(255,255,255,0.08);
+            color: #fff;
+            font-size: 0.9rem;
+            outline: none;
+            font-family: inherit;
+            transition: border-color 0.2s;
+        }
+        textarea { resize: vertical; min-height: 60px; }
+        input::placeholder, textarea::placeholder { color: #777; }
+        input:focus, textarea:focus, select:focus { border-color: #ee2a7b; }
+        select option { background: #302b63; color: #fff; }
+        .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+        .color-row { display: flex; gap: 12px; align-items: end; }
+        .color-row .form-group { flex: 1; }
+        input[type="color"] {
+            height: 38px; padding: 2px; cursor: pointer;
+            border-radius: 8px; border: 1px solid rgba(255,255,255,0.15);
+            background: rgba(255,255,255,0.08);
+        }
+        .file-input-wrap {
+            position: relative;
+        }
+        .file-input-wrap input[type="file"] {
+            padding: 8px;
+            font-size: 0.82rem;
+        }
+
+        .btn-generate {
+            display: block; width: 100%; padding: 13px; margin-top: 8px;
+            border: none; border-radius: 10px; font-size: 1rem; font-weight: 700;
+            cursor: pointer;
+            background: linear-gradient(90deg, #f9ce34, #ee2a7b, #6228d7);
+            color: #fff; transition: opacity 0.2s, transform 0.1s;
+        }
+        .btn-generate:hover { opacity: 0.9; }
+        .btn-generate:active { transform: scale(0.98); }
+
+        /* Preview side */
+        .preview-card {
+            background: rgba(255,255,255,0.07);
+            border-radius: 16px;
+            padding: 24px;
+            border: 1px solid rgba(255,255,255,0.1);
+            text-align: center;
+            position: sticky;
+            top: 20px;
+        }
+        .preview-card h2 { font-size: 1.1rem; margin-bottom: 14px; color: #f9ce34; }
+        #postCanvas {
+            max-width: 100%;
+            border-radius: 8px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+        }
+        .btn-row { display: flex; gap: 10px; margin-top: 14px; }
+        .btn-download, .btn-copy-caption {
+            flex: 1; padding: 11px; border: none; border-radius: 8px;
+            cursor: pointer; font-size: 0.9rem; font-weight: 600;
+            color: #fff; transition: background 0.2s;
+        }
+        .btn-download { background: #27ae60; }
+        .btn-download:hover { background: #2ecc71; }
+        .btn-copy-caption { background: rgba(255,255,255,0.12); }
+        .btn-copy-caption:hover { background: rgba(255,255,255,0.2); }
+        .btn-copy-caption.copied { background: rgba(46,204,113,0.4); }
+
+        .caption-box {
+            margin-top: 14px;
+            background: rgba(0,0,0,0.3);
+            border-radius: 8px;
+            padding: 14px;
+            text-align: left;
+            white-space: pre-wrap;
+            font-size: 0.85rem;
+            line-height: 1.6;
+            max-height: 200px;
+            overflow-y: auto;
+            word-break: break-word;
+        }
+
+        /* Station multi-select styles */
+        .station-picker { position: relative; }
+        .station-search {
+            width: 100%; padding: 9px 12px; border-radius: 8px;
+            border: 1px solid rgba(255,255,255,0.15);
+            background: rgba(255,255,255,0.08); color: #fff;
+            font-size: 0.9rem; outline: none; font-family: inherit;
+        }
+        .station-search:focus { border-color: #ee2a7b; }
+        .station-search::placeholder { color: #777; }
+        .station-dropdown {
+            position: absolute; top: 100%; left: 0; right: 0;
+            max-height: 200px; overflow-y: auto;
+            background: #302b63; border: 1px solid rgba(255,255,255,0.2);
+            border-radius: 0 0 8px 8px; z-index: 100; display: none;
+        }
+        .station-dropdown.open { display: block; }
+        .station-option {
+            padding: 7px 12px; cursor: pointer; font-size: 0.85rem;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+            transition: background 0.15s;
+        }
+        .station-option:hover { background: rgba(255,255,255,0.15); }
+        .station-option .code { color: #f9ce34; font-weight: 700; margin-right: 6px; }
+        .selected-stations {
+            display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px;
+        }
+        .station-tag {
+            background: rgba(238,42,123,0.3); border: 1px solid rgba(238,42,123,0.5);
+            border-radius: 16px; padding: 4px 10px; font-size: 0.78rem;
+            display: flex; align-items: center; gap: 5px;
+        }
+        .station-tag .remove {
+            cursor: pointer; font-size: 1rem; line-height: 1;
+            color: #ff6b6b; font-weight: bold;
+        }
+        .station-tag .remove:hover { color: #ff0000; }
+        .date-display {
+            padding: 9px 12px; border-radius: 8px;
+            border: 1px solid rgba(255,255,255,0.15);
+            background: rgba(255,255,255,0.05); color: #aaa;
+            font-size: 0.9rem;
+        }
+
+        @media (max-width: 850px) {
+            .layout { grid-template-columns: 1fr; }
+            .form-row { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🚆 Railway Instagram Post Generator</h1>
+        <p class="subtitle">Create image posts like @southzone_railwayupdate — fill the form &amp; generate!</p>
+
+        <div class="layout">
+            <!-- LEFT: Form -->
+            <div class="form-card">
+                <h2>📝 Post Details</h2>
+
+                <div class="form-group">
+                    <label for="titleLine">Title Line (e.g. திருநெல்வேலி - திருவண்ணாமலை)</label>
+                    <input type="text" id="titleLine" placeholder="திருநெல்வேலி - திருவண்ணாமலை">
+                </div>
+
+                <div class="form-group">
+                    <label for="subtitle">Subtitle / Description</label>
+                    <textarea id="subtitle" rows="2" placeholder="இடையே கார்த்திகை தீபம் சிறப்பு ரயில்..."></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label for="scheduleInfo">Schedule Info (line by line)</label>
+                    <textarea id="scheduleInfo" rows="3" placeholder="வரும் DEC 3 புதன் கிழமை திருநெல்வேலியில் இருந்து&#10;DEC 4ஆம் தேதி திருவண்ணாமலையில் இருந்து இயக்கம்."></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label for="routeLabel">Route Label</label>
+                    <input type="text" id="routeLabel" value="வழி :" placeholder="வழி :">
+                </div>
+
+                <div class="form-group">
+                    <label>Route Stations (search & select station codes)</label>
+                    <div class="station-picker" id="stationPicker">
+                        <input type="text" class="station-search" id="stationSearch" placeholder="Type station code or name to search..." autocomplete="off">
+                        <div class="station-dropdown" id="stationDropdown"></div>
+                    </div>
+                    <div class="selected-stations" id="selectedStations"></div>
+                </div>
+
+                <div class="form-group">
+                    <label for="bottomLine">Bottom Banner Text</label>
+                    <input type="text" id="bottomLine" value="முன்பதிவு தொடங்கியது ✅✅✅" placeholder="முன்பதிவு தொடங்கியது ✅✅✅">
+                </div>
+
+                <div class="form-group">
+                    <label for="footerText">Footer / Handle</label>
+                    <input type="text" id="footerText" value="FOLLOW MORE TRAIN UPDATES @southzone_railwayupdate" placeholder="FOLLOW MORE TRAIN UPDATES @yourhandle">
+                </div>
+
+                <div class="form-group">
+                    <label>Created Date (auto)</label>
+                    <div class="date-display" id="dateDisplay"></div>
+                </div>
+
+                <div class="form-group file-input-wrap">
+                    <label for="trainImage">Train Photo (optional — top section)</label>
+                    <input type="file" id="trainImage" accept="image/*">
+                </div>
+
+                <!-- Logo loaded permanently from images/logo.svg -->
+
+                <div class="color-row">
+                    <div class="form-group">
+                        <label for="bgColor">Background Color</label>
+                        <input type="color" id="bgColor" value="#cc0000">
+                    </div>
+                    <div class="form-group">
+                        <label for="titleColor">Title Color</label>
+                        <input type="color" id="titleColor" value="#ffff00">
+                    </div>
+                    <div class="form-group">
+                        <label for="textColor">Text Color</label>
+                        <input type="color" id="textColor" value="#ffffff">
+                    </div>
+                </div>
+
+                <button class="btn-generate" id="generateBtn">🖼️ Generate Image Post</button>
+            </div>
+
+            <!-- RIGHT: Preview -->
+            <div class="preview-card">
+                <h2>📱 Post Preview</h2>
+                <canvas id="postCanvas" width="1080" height="1080"></canvas>
+                <div class="btn-row">
+                    <button class="btn-download" id="downloadBtn">⬇️ Download Image</button>
+                    <button class="btn-copy-caption" id="copyCaptionBtn">📋 Copy Caption</button>
+                </div>
+                <div class="caption-box" id="captionBox">Fill the form and click Generate to preview...</div>
+            </div>
+        </div>
+    </div>
+
+    <script src="stations.js"></script>
+    <script>
+    (function() {
+        const W = 1080, H = 1350;
+        const canvas = document.getElementById('postCanvas');
+        const ctx = canvas.getContext('2d');
+        canvas.width = W;
+        canvas.height = H;
+
+        let trainImg = null, logoImg = null;
+
+        // Load permanent logo from images folder
+        const permanentLogo = new Image();
+        permanentLogo.crossOrigin = 'anonymous';
+        permanentLogo.onload = () => { logoImg = permanentLogo; };
+        permanentLogo.src = 'images/logo.svg';
+
+        // Set auto date
+        function formatDate() {
+            const d = new Date();
+            const day = String(d.getDate()).padStart(2, '0');
+            const months = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
+            const mon = months[d.getMonth()];
+            const year = d.getFullYear();
+            return day + ' ' + mon + ' ' + year;
+        }
+        document.getElementById('dateDisplay').textContent = formatDate();
+
+        document.getElementById('trainImage').addEventListener('change', e => {
+            const file = e.target.files[0];
+            if (!file) { trainImg = null; return; }
+            const reader = new FileReader();
+            reader.onload = ev => {
+                const img = new Image();
+                img.onload = () => { trainImg = img; };
+                img.src = ev.target.result;
+            };
+            reader.readAsDataURL(file);
+        });
+
+        // STATION_DATA loaded from external stations.js
+
+        let selectedStationCodes = [];
+
+        const stationSearch = document.getElementById('stationSearch');
+        const stationDropdown = document.getElementById('stationDropdown');
+        const selectedStationsDiv = document.getElementById('selectedStations');
+
+        function renderDropdown(filter) {
+            const term = (filter || '').toLowerCase();
+            const matches = STATION_DATA.filter(s =>
+                !selectedStationCodes.includes(s.code) &&
+                (s.code.toLowerCase().includes(term) || s.name.toLowerCase().includes(term))
+            ).slice(0, 30);
+            stationDropdown.innerHTML = '';
+            if (matches.length === 0) {
+                stationDropdown.classList.remove('open');
+                return;
+            }
+            stationDropdown.classList.add('open');
+            for (const s of matches) {
+                const div = document.createElement('div');
+                div.className = 'station-option';
+                div.innerHTML = '<span class="code">' + s.code + '</span> ' + s.name;
+                div.addEventListener('click', () => { addStation(s.code); });
+                stationDropdown.appendChild(div);
+            }
+        }
+
+        function addStation(code) {
+            if (!selectedStationCodes.includes(code)) {
+                selectedStationCodes.push(code);
+            }
+            stationSearch.value = '';
+            stationDropdown.classList.remove('open');
+            renderSelectedTags();
+        }
+
+        function removeStation(code) {
+            selectedStationCodes = selectedStationCodes.filter(c => c !== code);
+            renderSelectedTags();
+        }
+
+        function renderSelectedTags() {
+            selectedStationsDiv.innerHTML = '';
+            for (const code of selectedStationCodes) {
+                const s = STATION_DATA.find(st => st.code === code);
+                const tag = document.createElement('span');
+                tag.className = 'station-tag';
+                tag.innerHTML = '<span>' + code + ' - ' + (s ? s.name : code) + '</span><span class="remove" data-code="' + code + '">&times;</span>';
+                tag.querySelector('.remove').addEventListener('click', () => removeStation(code));
+                selectedStationsDiv.appendChild(tag);
+            }
+        }
+
+        stationSearch.addEventListener('input', () => renderDropdown(stationSearch.value));
+        stationSearch.addEventListener('focus', () => renderDropdown(stationSearch.value));
+        document.addEventListener('click', e => {
+            if (!document.getElementById('stationPicker').contains(e.target)) {
+                stationDropdown.classList.remove('open');
+            }
+        });
+
+        // Wrap text helper — returns array of lines
+        function wrapText(text, maxWidth, font) {
+            ctx.font = font;
+            const words = text.split(' ');
+            const lines = [];
+            let current = '';
+            for (const word of words) {
+                const test = current ? current + ' ' + word : word;
+                if (ctx.measureText(test).width > maxWidth && current) {
+                    lines.push(current);
+                    current = word;
+                } else {
+                    current = test;
+                }
+            }
+            if (current) lines.push(current);
+            return lines;
+        }
+
+        function drawRoundedRect(x, y, w, h, r) {
+            ctx.beginPath();
+            ctx.moveTo(x + r, y);
+            ctx.lineTo(x + w - r, y);
+            ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+            ctx.lineTo(x + w, y + h - r);
+            ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+            ctx.lineTo(x + r, y + h);
+            ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+            ctx.lineTo(x, y + r);
+            ctx.quadraticCurveTo(x, y, x + r, y);
+            ctx.closePath();
+        }
+
+        function generatePost() {
+            const bgColor = document.getElementById('bgColor').value;
+            const titleColor = document.getElementById('titleColor').value;
+            const textColor = document.getElementById('textColor').value;
+            const titleLine = document.getElementById('titleLine').value.trim();
+            const subtitle = document.getElementById('subtitle').value.trim();
+            const scheduleInfo = document.getElementById('scheduleInfo').value.trim();
+            const routeLabel = document.getElementById('routeLabel').value.trim();
+            // Build route stations from multi-select (use Tamil names for post)
+            const routeStations = selectedStationCodes.map(code => {
+                const s = STATION_DATA.find(st => st.code === code);
+                return s ? (s.tam || s.name) : code;
+            }).join(', ');
+            const bottomLine = document.getElementById('bottomLine').value.trim();
+            const footerText = document.getElementById('footerText').value.trim();
+            const createdDate = formatDate();
+
+            // Image area height
+            const imgAreaH = 420;
+
+            // Clear canvas
+            ctx.clearRect(0, 0, W, H);
+
+            // --- TOP: Train image area ---
+            if (trainImg) {
+                const aspectR = trainImg.width / trainImg.height;
+                let sw = W, sh = imgAreaH;
+                const canvasAspect = W / imgAreaH;
+                if (aspectR > canvasAspect) {
+                    sh = imgAreaH;
+                    sw = imgAreaH * aspectR;
+                } else {
+                    sw = W;
+                    sh = W / aspectR;
+                }
+                const dx = (W - sw) / 2;
+                const dy = (imgAreaH - sh) / 2;
+                ctx.save();
+                ctx.beginPath();
+                ctx.rect(0, 0, W, imgAreaH);
+                ctx.clip();
+                ctx.drawImage(trainImg, dx, dy, sw, sh);
+                ctx.restore();
+            } else {
+                // Placeholder gradient for train image area
+                const grad = ctx.createLinearGradient(0, 0, W, imgAreaH);
+                grad.addColorStop(0, '#2c3e50');
+                grad.addColorStop(1, '#3498db');
+                ctx.fillStyle = grad;
+                ctx.fillRect(0, 0, W, imgAreaH);
+                // Placeholder text
+                ctx.fillStyle = 'rgba(255,255,255,0.4)';
+                ctx.font = 'bold 36px "Noto Sans Tamil", sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText('🚆 Upload Train Photo Above', W / 2, imgAreaH / 2);
+                ctx.textAlign = 'start';
+            }
+
+            // Logo (top-right)
+            if (logoImg) {
+                const logoSize = 110;
+                const lx = W - logoSize - 20;
+                const ly = 16;
+                ctx.save();
+                ctx.beginPath();
+                ctx.arc(lx + logoSize / 2, ly + logoSize / 2, logoSize / 2, 0, Math.PI * 2);
+                ctx.clip();
+                ctx.drawImage(logoImg, lx, ly, logoSize, logoSize);
+                ctx.restore();
+                // Logo border
+                ctx.strokeStyle = '#fff';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.arc(lx + logoSize / 2, ly + logoSize / 2, logoSize / 2, 0, Math.PI * 2);
+                ctx.stroke();
+            }
+
+            // Date indicator top-right (auto date)
+            if (createdDate) {
+                ctx.font = 'bold 28px "Noto Sans Tamil", sans-serif';
+                ctx.fillStyle = 'rgba(0,0,0,0.6)';
+                const plW = ctx.measureText(createdDate).width + 28;
+                drawRoundedRect(W - plW - 20, imgAreaH - 52, plW, 42, 10);
+                ctx.fill();
+                ctx.fillStyle = '#fff';
+                ctx.textAlign = 'center';
+                ctx.fillText(createdDate, W - 20 - plW / 2, imgAreaH - 18);
+                ctx.textAlign = 'start';
+            }
+
+            // --- RED BODY SECTION ---
+            const bodyY = imgAreaH;
+            const bodyH = H - imgAreaH;
+            ctx.fillStyle = bgColor;
+            ctx.fillRect(0, bodyY, W, bodyH);
+
+            // Semi-transparent overlay stripes
+            ctx.fillStyle = 'rgba(0,0,0,0.08)';
+            for (let i = 0; i < bodyH; i += 80) {
+                ctx.fillRect(0, bodyY + i, W, 2);
+            }
+
+            const pad = 50;
+            let curY = bodyY + 40;
+
+            // Title
+            if (titleLine) {
+                ctx.textAlign = 'center';
+                ctx.font = 'bold 52px "Noto Sans Tamil", sans-serif';
+                ctx.fillStyle = titleColor;
+                // Shadow
+                ctx.shadowColor = 'rgba(0,0,0,0.5)';
+                ctx.shadowBlur = 8;
+                ctx.shadowOffsetX = 2;
+                ctx.shadowOffsetY = 2;
+                const titleLines = wrapText(titleLine, W - pad * 2, ctx.font);
+                for (const ln of titleLines) {
+                    curY += 58;
+                    ctx.fillText(ln, W / 2, curY);
+                }
+                ctx.shadowColor = 'transparent';
+                ctx.shadowBlur = 0;
+                ctx.shadowOffsetX = 0;
+                ctx.shadowOffsetY = 0;
+                curY += 10;
+            }
+
+            // Subtitle
+            if (subtitle) {
+                ctx.font = '600 36px "Noto Sans Tamil", sans-serif';
+                ctx.fillStyle = textColor;
+                const subLines = wrapText(subtitle, W - pad * 2, ctx.font);
+                for (const ln of subLines) {
+                    curY += 44;
+                    ctx.fillText(ln, W / 2, curY);
+                }
+                curY += 12;
+            }
+
+            // Schedule info
+            if (scheduleInfo) {
+                ctx.font = '600 32px "Noto Sans Tamil", sans-serif';
+                ctx.fillStyle = textColor;
+                const infoLines = scheduleInfo.split('\n');
+                for (const rawLine of infoLines) {
+                    const wrapped = wrapText(rawLine, W - pad * 2, ctx.font);
+                    for (const ln of wrapped) {
+                        curY += 42;
+                        ctx.fillText(ln, W / 2, curY);
+                    }
+                }
+                curY += 14;
+            }
+
+            // Route
+            if (routeLabel || routeStations) {
+                // Route label
+                ctx.font = 'bold 38px "Noto Sans Tamil", sans-serif';
+                ctx.fillStyle = textColor;
+                curY += 46;
+
+                const stationsList = routeStations || '';
+                const routeFullText = routeLabel + ' ' + stationsList;
+                const routeLines = wrapText(routeFullText, W - pad * 2, ctx.font);
+                for (const ln of routeLines) {
+                    ctx.fillText(ln, W / 2, curY);
+                    curY += 48;
+                }
+                curY += 4;
+            }
+
+            // Bottom banner line
+            if (bottomLine) {
+                curY += 10;
+                // Banner background
+                ctx.fillStyle = 'rgba(0,0,0,0.35)';
+                const bannerH = 58;
+                ctx.fillRect(0, curY - 6, W, bannerH);
+                ctx.font = 'bold 34px "Noto Sans Tamil", sans-serif';
+                ctx.fillStyle = '#00ff00';
+                ctx.fillText(bottomLine, W / 2, curY + 32);
+                curY += bannerH + 8;
+            }
+
+            // Footer bar
+            if (footerText) {
+                const footerH = 52;
+                const footerY = H - footerH;
+                ctx.fillStyle = 'rgba(0,0,0,0.7)';
+                ctx.fillRect(0, footerY, W, footerH);
+                ctx.font = 'bold 22px "Noto Sans Tamil", Arial, sans-serif';
+                ctx.fillStyle = '#ffcc00';
+                ctx.textAlign = 'center';
+                ctx.fillText(footerText, W / 2, footerY + 34);
+            }
+
+            ctx.textAlign = 'start';
+
+            // Generate caption
+            const caption = generateCaption(titleLine, subtitle, scheduleInfo, routeLabel, routeStations, bottomLine, footerText);
+            document.getElementById('captionBox').textContent = caption;
+        }
+
+        function generateCaption(title, sub, schedule, routeLbl, stations, bottom, footer) {
+            let cap = '';
+            if (title) cap += '🚆 ' + title + '\n\n';
+            if (sub) cap += sub + '\n\n';
+            if (schedule) cap += schedule + '\n\n';
+            if (routeLbl && stations) cap += routeLbl + ' ' + stations + '\n\n';
+            if (bottom) cap += bottom + '\n\n';
+            cap += '#IndianRailways #TrainUpdates #RailwayNews #SouthernRailway #SpecialTrain';
+            if (footer) cap += '\n\n' + footer;
+            return cap;
+        }
+
+        // Generate
+        document.getElementById('generateBtn').addEventListener('click', generatePost);
+
+        // Download
+        document.getElementById('downloadBtn').addEventListener('click', () => {
+            try {
+                canvas.toBlob(blob => {
+                    if (!blob) { alert('Failed to create image.'); return; }
+                    const url = URL.createObjectURL(blob);
+                    const link = document.createElement('a');
+                    link.download = 'railway-post.png';
+                    link.href = url;
+                    document.body.appendChild(link);
+                    link.click();
+                    document.body.removeChild(link);
+                    URL.revokeObjectURL(url);
+                }, 'image/png');
+            } catch (e) {
+                alert('Download failed: ' + e.message);
+            }
+        });
+
+        // Copy caption
+        document.getElementById('copyCaptionBtn').addEventListener('click', () => {
+            const text = document.getElementById('captionBox').textContent;
+            navigator.clipboard.writeText(text).then(() => {
+                const btn = document.getElementById('copyCaptionBtn');
+                const orig = btn.textContent;
+                btn.textContent = '✅ Copied!';
+                btn.classList.add('copied');
+                setTimeout(() => { btn.textContent = orig; btn.classList.remove('copied'); }, 2000);
+            });
+        });
+
+        // Initial render
+        generatePost();
+    })();
+    </script>
+</body>
+</html>
